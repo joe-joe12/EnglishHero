@@ -1,0 +1,16 @@
+{
+  "routes": [
+    { "path": "/", "title": "English Hero" },
+    { "path": "/index.html", "title": "English Hero" },
+    { "path": "/login.html", "title": "English Hero - 登入" },
+    { "path": "/verify.html", "title": "English Hero - 信箱驗證" },
+    { "path": "/add.html", "title": "English Hero - 新增單字" },
+    { "path": "/study.html", "title": "English Hero - 單字學習與管理" },
+    { "path": "/quiz.html", "title": "English Hero - 考單字" },
+    { "path": "/patterns.html", "title": "English Hero - 句型" },
+    { "path": "/swaps.html", "title": "English Hero - 用字改變" },
+    { "path": "/forms.html", "title": "English Hero - 詞性變化" },
+    { "path": "/stats.html", "title": "English Hero - 學習統計" },
+    { "path": "/preset_library.html", "title": "English Hero - 題庫" }
+  ]
+}

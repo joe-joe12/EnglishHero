@@ -4,6 +4,9 @@ const $ = (id) => document.getElementById(id);
 
 let currentUid = null;
 let allWordsList = [];
+let selectedFolderPaths = new Set();
+let expandedFolderPaths = new Set();
+let quizScopeAll = true;
 
 // DOM
 const mainTabFill = $("main-tab-fill");
@@ -12,6 +15,12 @@ const subModeBox = $("sub-mode-box");
 const subTabEnCh = $("sub-tab-en-ch");
 const subTabChEn = $("sub-tab-ch-en");
 const quizFolderSelect = $("quiz-folder-select");
+const quizCategoryContainer = $("quiz-category-select-container");
+const quizFolderTreeWrap = $("quiz-folder-tree-wrap");
+const quizFolderTree = $("quiz-folder-tree");
+const quizScopeSummary = $("quiz-scope-summary");
+const quizScopeAllBtn = $("quiz-scope-all");
+const quizScopeClearBtn = $("quiz-scope-clear");
 const subFolderContainer = $("sub-folder-select-container");
 const subFolderSelect = $("quiz-sub-folder-select");
 const countSelect = $("quiz-count");
@@ -96,55 +105,141 @@ function fetchAllUserData(uid) {
 
 function buildFolderOptions() {
   const keep = quizFolderSelect.value || "ALL";
-  const parents = new Set(allWordsList.map((w) => w.folder.split("/")[0]));
-  quizFolderSelect.innerHTML = `<option value="ALL">全部資料夾 (綜合測驗)</option>`;
-  Array.from(parents).sort((a, b) => a.localeCompare(b)).forEach((name) => {
+  const paths = Array.from(new Set(allWordsList.map((w) => w.folder)))
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  quizFolderSelect.innerHTML = `<option value="ALL">全部分類</option>`;
+  paths.forEach((name) => {
     const opt = document.createElement("option");
     opt.value = name;
     opt.textContent = name;
     quizFolderSelect.appendChild(opt);
   });
-  quizFolderSelect.value = keep;
+  quizFolderSelect.value = paths.includes(keep) ? keep : "ALL";
+  renderFolderTree();
 }
 
 function inFolder(folder, name) {
   return folder === name || folder.startsWith(name + "/");
 }
 
-function updateSubFolderDropdown() {
-  const main = quizFolderSelect.value;
-  subFolderSelect.innerHTML = `<option value="ALL_SUB">-- 選擇子資料夾 (全部) --</option>`;
-  if (main === "ALL") {
-    subFolderContainer.classList.add("hidden");
+function makeFolderTree() {
+  const byPath = new Map();
+  const roots = [];
+
+  allWordsList.forEach((word) => {
+    const parts = String(word.folder || "未分類").split("/").filter(Boolean);
+    let parent = null;
+    let path = "";
+    parts.forEach((name) => {
+      path = path ? `${path}/${name}` : name;
+      let node = byPath.get(path);
+      if (!node) {
+        node = { path, name, children: [], wordCount: 0, directCount: 0 };
+        byPath.set(path, node);
+        if (parent) parent.children.push(node);
+        else roots.push(node);
+      }
+      node.wordCount++;
+      parent = node;
+    });
+    if (parent) parent.directCount++;
+  });
+
+  const sortNodes = (nodes) => {
+    nodes.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    nodes.forEach((node) => sortNodes(node.children));
+  };
+  sortNodes(roots);
+  return roots;
+}
+
+function updateQuizScopeSummary() {
+  if (!quizScopeSummary) return;
+  if (quizScopeAll) {
+    quizScopeSummary.textContent = "全部資料夾（綜合測驗）";
     return;
   }
-  const subs = Array.from(new Set(allWordsList.map((w) => w.folder)))
-    .filter((f) => f.startsWith(main + "/"))
+  const selected = Array.from(selectedFolderPaths)
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  quizScopeSummary.textContent = selected.length
+    ? `已選 ${selected.length} 個資料夾：${selected.slice(0, 3).join("、")}${selected.length > 3 ? `…等 ${selected.length} 個` : ""}`
+    : "尚未選擇資料夾";
+}
 
-  if (subs.length > 0) {
-    subs.forEach((full) => {
-      const opt = document.createElement("option");
-      opt.value = full;
-      opt.textContent = full.slice(main.length + 1);
-      subFolderSelect.appendChild(opt);
-    });
-    subFolderContainer.classList.remove("hidden");
-  } else {
-    subFolderContainer.classList.add("hidden");
+function renderFolderTree() {
+  if (!quizFolderTree) return;
+  const roots = makeFolderTree();
+  if (!roots.length) {
+    quizFolderTree.innerHTML = `<p class="muted" style="padding:10px 4px;">目前還沒有可考的資料夾。</p>`;
+    updateQuizScopeSummary();
+    return;
   }
+
+  let html = "";
+  const draw = (node, depth) => {
+    const hasChildren = node.children.length > 0;
+    const expanded = expandedFolderPaths.has(node.path);
+    const checked = !quizScopeAll && selectedFolderPaths.has(node.path);
+    const countText = hasChildren ? `包含 ${node.wordCount} 個單字` : `${node.wordCount} 個單字`;
+    html += `
+      <div class="quiz-folder-node" role="treeitem" aria-level="${depth + 1}" style="--folder-depth:${depth};">
+        <input type="checkbox" class="quiz-folder-check" data-folder-path="${esc(node.path)}" ${checked ? "checked" : ""}
+          aria-label="選擇 ${esc(node.path)}（包含底下子資料夾）">
+        ${hasChildren
+          ? `<button type="button" class="quiz-folder-toggle" data-folder-toggle="${esc(node.path)}" aria-expanded="${expanded}"><span aria-hidden="true">${expanded ? "▾" : "▸"}</span></button>`
+          : `<span class="quiz-folder-toggle-spacer" aria-hidden="true"></span>`}
+        <span class="quiz-folder-icon" aria-hidden="true">${hasChildren ? "📁" : "📄"}</span>
+        <span class="quiz-folder-name">${esc(node.name)}</span>
+        <span class="quiz-folder-count">${countText}</span>
+      </div>`;
+    if (hasChildren && expanded) node.children.forEach((child) => draw(child, depth + 1));
+  };
+  roots.forEach((node) => draw(node, 0));
+  quizFolderTree.innerHTML = html;
+
+  quizFolderTree.querySelectorAll("[data-folder-toggle]").forEach((button) => {
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const path = button.dataset.folderToggle;
+      if (expandedFolderPaths.has(path)) expandedFolderPaths.delete(path);
+      else expandedFolderPaths.add(path);
+      renderFolderTree();
+    });
+  });
+  quizFolderTree.querySelectorAll(".quiz-folder-check").forEach((checkbox) => {
+    checkbox.addEventListener("change", () => {
+      quizScopeAll = false;
+      if (checkbox.checked) selectedFolderPaths.add(checkbox.dataset.folderPath);
+      else selectedFolderPaths.delete(checkbox.dataset.folderPath);
+      updateQuizScopeSummary();
+      initCurrentMode();
+    });
+  });
+  updateQuizScopeSummary();
+}
+
+function setScopePickerMode(src) {
+  const isWord = src === "word";
+  quizFolderTreeWrap.classList.toggle("hidden", !isWord);
+  quizCategoryContainer.classList.toggle("hidden", isWord);
+  subFolderContainer.classList.add("hidden");
+  if (isWord) renderFolderTree();
+}
+
+function updateSubFolderDropdown() {
+  subFolderSelect.innerHTML = `<option value="ALL_SUB">全部</option>`;
+  subFolderContainer.classList.add("hidden");
 }
 
 // 本次測驗範圍：依「英文+中文」去重
 function getFilteredWords() {
-  const main = quizFolderSelect.value;
-  const sub = subFolderSelect.value;
   let list = allWordsList;
 
-  if (main !== "ALL") {
-    list = (!sub || sub === "ALL_SUB")
-      ? list.filter((w) => inFolder(w.folder, main))
-      : list.filter((w) => w.folder === sub);
+  if (scopeSource === "word" && !quizScopeAll) {
+    const selected = Array.from(selectedFolderPaths);
+    list = selected.length
+      ? list.filter((w) => selected.some((path) => inFolder(w.folder, path)))
+      : [];
   }
   const seen = new Set();
   return list.filter((w) => {
@@ -154,6 +249,19 @@ function getFilteredWords() {
     return true;
   });
 }
+
+quizScopeAllBtn.addEventListener("click", () => {
+  quizScopeAll = true;
+  selectedFolderPaths.clear();
+  renderFolderTree();
+  initCurrentMode();
+});
+quizScopeClearBtn.addEventListener("click", () => {
+  quizScopeAll = false;
+  selectedFolderPaths.clear();
+  renderFolderTree();
+  initCurrentMode();
+});
 
 quizFolderSelect.addEventListener("change", () => { updateSubFolderDropdown(); initCurrentMode(); });
 subFolderSelect.addEventListener("change", () => initCurrentMode());
@@ -771,18 +879,18 @@ function setSrsOptionEnabled(on) {
 
 // 「測驗範圍」選單的內容跟著題目來源換：單字→資料夾；其他→分類
 function ensureScopeOptions(src) {
-  if (scopeSource === src) return;
   scopeSource = src;
+  setScopePickerMode(src);
   if (src === "word") {
     quizFolderSelect.innerHTML = `<option value="ALL">全部資料夾 (綜合測驗)</option>`;
     quizFolderSelect.value = "ALL";
-    buildFolderOptions();
+    renderFolderTree();
   } else {
     const cats = Array.from(new Set((extraData[src] || []).map((x) => x.category || "預設"))).sort((a, b) => a.localeCompare(b));
     quizFolderSelect.innerHTML = `<option value="ALL">全部分類</option>` +
       cats.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    quizFolderSelect.value = "ALL";
   }
-  quizFolderSelect.value = "ALL";
   updateSubFolderDropdown();
 }
 

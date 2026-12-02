@@ -101,22 +101,30 @@ function fetchAllWords(uid, opts = {}) {
 function buildFolderData() {
   const folderMap = {};
   folderMap[LEARNED] = [];
+  const allPaths = new Set();
   allWords.forEach((w) => {
     const f = w.folder || "未分類";
     if (!folderMap[f]) folderMap[f] = [];
+    if (f !== LEARNED) {
+      const parts = f.split("/");
+      for (let i = 1; i <= parts.length; i++) {
+        const path = parts.slice(0, i).join("/");
+        allPaths.add(path);
+        if (!folderMap[path]) folderMap[path] = [];
+      }
+    }
     if (w.en !== PLACEHOLDER) folderMap[f].push(w);
   });
 
   const rootFoldersMap = {};
   const subFoldersMap = {};
-  Object.keys(folderMap).forEach((f) => {
-    if (f === LEARNED) return;
+  allPaths.forEach((f) => {
     if (f.includes("/")) {
-      const parent = f.split("/")[0];
+      const parent = f.slice(0, f.lastIndexOf("/"));
       if (!subFoldersMap[parent]) subFoldersMap[parent] = new Set();
       subFoldersMap[parent].add(f);
     } else {
-      rootFoldersMap[f] = folderMap[f];
+      rootFoldersMap[f] = folderMap[f] || [];
     }
   });
   return { folderMap, rootFoldersMap, subFoldersMap };
@@ -198,7 +206,7 @@ function renderFolderItems() {
   if (q) {
     mains = mains.filter((m) =>
       m.toLowerCase().includes(q) ||
-      Array.from(subFoldersMap[m] || []).some((s) => s.toLowerCase().includes(q)));
+      allWords.some((w) => w.folder && w.folder.startsWith(`${m}/`) && w.folder.toLowerCase().includes(q)));
   }
 
   let html = "";
@@ -208,9 +216,8 @@ function renderFolderItems() {
 
   mains.forEach((folderName, index) => {
     const hasSub = subFoldersMap[folderName] && subFoldersMap[folderName].size > 0;
-    let totalCount = 0;
-    if (rootFoldersMap[folderName]) totalCount += rootFoldersMap[folderName].length;
-    if (hasSub) subFoldersMap[folderName].forEach((sub) => { totalCount += folderMap[sub].length; });
+    const totalCount = allWords.filter((w) =>
+      w.en !== PLACEHOLDER && (w.folder === folderName || w.folder.startsWith(`${folderName}/`))).length;
 
     const clickAction = hasSub ? `openSubFolderView(${jsArg(folderName)})` : `startStudy(${jsArg(folderName)})`;
     const subText = hasSub
@@ -243,14 +250,29 @@ function renderFolderItems() {
   area.innerHTML = html;
 }
 
-window.createNewEmptyFolder = async function () {
-  const name = await EH.prompt("請輸入新資料夾名稱：");
-  if (!name || !name.trim()) return;
-  const cleanName = name.trim();
+function normalizeFolderPath(value) {
+  return String(value || "")
+    .trim()
+    .replace(/\\/g, "/")
+    .split("/")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join("/");
+}
 
-  if (allWords.some((w) => w.folder === cleanName || w.folder.startsWith(`${cleanName}/`))) {
+function folderPathExists(path) {
+  return allWords.some((w) => w.folder && (w.folder === path || w.folder.startsWith(`${path}/`)));
+}
+
+async function createFolderPlaceholder(path, returnToParent = "") {
+  const cleanPath = normalizeFolderPath(path);
+  if (!cleanPath || cleanPath === LEARNED || cleanPath === EH.MISTAKES) {
+    EH.toast("請輸入有效的資料夾名稱！", "error");
+    return false;
+  }
+  if (folderPathExists(cleanPath)) {
     EH.toast("此資料夾名稱已存在！", "error");
-    return;
+    return false;
   }
 
   try {
@@ -258,15 +280,32 @@ window.createNewEmptyFolder = async function () {
       en: PLACEHOLDER,
       pos: "",
       ch: "（空白資料夾佔位用）",
-      folder: cleanName,
+      folder: cleanPath,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
-    allWords.push({ id: newRef.id, en: PLACEHOLDER, pos: "", ch: "（空白資料夾佔位用）", folder: cleanName, createdAt: Date.now() });
-    EH.toast(`📁 已建立資料夾「${cleanName}」`, "success");
-    refreshAfterChange();
+    allWords.push({ id: newRef.id, en: PLACEHOLDER, pos: "", ch: "（空白資料夾佔位用）", folder: cleanPath, createdAt: Date.now() });
+    EH.toast(`📁 已建立資料夾「${cleanPath}」`, "success");
+    persistLocal();
+    if (returnToParent) openSubFolderView(returnToParent);
+    else renderFolderList();
+    return true;
   } catch (err) {
     EH.toast("建立失敗：" + err.message, "error", 4000);
+    return false;
   }
+}
+
+window.createNewEmptyFolder = async function () {
+  const name = await EH.prompt("請輸入新資料夾名稱：\n可用「/」一次建立多層，例如：高中/Unit 1/Part 1");
+  if (!name || !name.trim()) return;
+  await createFolderPlaceholder(name);
+};
+
+window.createSubfolder = async function (parentFolderName) {
+  const name = await EH.prompt(`請輸入「${parentFolderName}/」底下的子資料夾名稱：\n可輸入 Part 1/Section A 一次建立多層`);
+  if (!name || !name.trim()) return;
+  const childPath = `${parentFolderName}/${normalizeFolderPath(name)}`;
+  await createFolderPlaceholder(childPath, parentFolderName);
 };
 
 window.openSubFolderView = function (parentFolderName) {
@@ -288,7 +327,11 @@ window.openSubFolderView = function (parentFolderName) {
     w.en !== PLACEHOLDER && (w.folder === folder || w.folder.startsWith(`${folder}/`))).length;
   const hasChildren = (folder) => descendants.some((f) => f.startsWith(`${folder}/`));
 
-  let html = `<p class="muted" style="margin-bottom:12px;">點擊資料夾進入下一層，或按右側 ⚙️ 管理：</p>`;
+  let html = `
+    <div class="section-bar" style="margin-top:0;">
+      <span class="muted">點擊資料夾進入下一層，或按右側 ⚙️ 管理：</span>
+      <button class="btn btn-primary btn-sm" onclick="createSubfolder(${jsArg(parentFolderName)})">➕ 建立子資料夾</button>
+    </div>`;
   Array.from(childPaths)
     .sort(folderCompare)
     .forEach((full, index) => {
@@ -613,7 +656,8 @@ window.toggleFolderDropdown = function (event, folderName, index) {
       item("", "openFolderEditModal", "✏️ 管理單字"),
       !isLearned ? item("is-warn", "copyToTargetFolder", "📁 複製至…資料夾") : "",
       !isLearned ? item("is-success", "addAllToLearned", "✅ 整夾加入已背過") : "",
-      !isLearned && !folderName.includes("/") ? item("is-accent", "splitFolder", "📦 拆分為多個子資料夾") : "",
+      !isLearned ? item("is-accent", "createSubfolder", "➕ 在此建立子資料夾") : "",
+      !isLearned ? item("is-accent", "splitFolder", "📦 拆分為多個子資料夾") : "",
       item("is-warn", "dedupeFolder", "🧹 清除重複單字"),
       item("is-success", "exportFolderData", "📤 匯出此資料夾"),
       item("is-danger", "confirmDeleteFolder", isLearned ? "🗑️ 清空已背過單字" : "🗑️ 刪除資料夾")
