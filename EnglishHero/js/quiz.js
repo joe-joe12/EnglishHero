@@ -168,10 +168,12 @@ function updateQuizScopeSummary() {
 
 function renderFolderTree() {
   if (!quizFolderTree) return;
+  const preservedScrollY = window.pageYOffset || window.scrollY || 0;
   const roots = makeFolderTree();
   if (!roots.length) {
     quizFolderTree.innerHTML = `<p class="muted" style="padding:10px 4px;">目前還沒有可考的資料夾。</p>`;
     updateQuizScopeSummary();
+    requestAnimationFrame(() => window.scrollTo(0, preservedScrollY));
     return;
   }
 
@@ -216,6 +218,8 @@ function renderFolderTree() {
     });
   });
   updateQuizScopeSummary();
+  // Safari 會因為重繪後原本的 checkbox 被移除而自動捲動，這裡恢復使用者原本的位置。
+  requestAnimationFrame(() => window.scrollTo(0, preservedScrollY));
 }
 
 function setScopePickerMode(src) {
