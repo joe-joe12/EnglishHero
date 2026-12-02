@@ -201,8 +201,8 @@ function renderFolderItems() {
       <button class="dots-btn" onclick="toggleFolderDropdown(event, ${jsArg(LEARNED)}, 'special-learned')">⚙️ 管理</button>
     </div>`;
 
-  let mains = Array.from(new Set([...Object.keys(rootFoldersMap), ...Object.keys(subFoldersMap)]))
-    .sort(folderCompare);
+  // 首頁只列出最上層母資料夾；子資料夾在點進母資料夾後顯示，避免階層路徑重複出現在首頁。
+  let mains = Object.keys(rootFoldersMap).sort(folderCompare);
   if (q) {
     mains = mains.filter((m) =>
       m.toLowerCase().includes(q) ||
