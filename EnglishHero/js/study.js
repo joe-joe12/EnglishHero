@@ -587,9 +587,15 @@ window.addAllToLearned = async function (folderName) {
   }
 };
 
-// 拆分資料夾：分批寫入，避免超過 Firestore 單一 batch 500 筆上限
+// 拆分資料夾：依每組單字數量分組，並分批寫入避免超過 Firestore 單一 batch 500 筆上限
 window.splitFolder = async function (folderName) {
-  const targetWords = allWords.filter((w) => w.folder === folderName && w.en !== PLACEHOLDER);
+  const targetWords = allWords.filter((w) =>
+    (w.folder === folderName || w.folder.startsWith(`${folderName}/`)) &&
+    w.en !== PLACEHOLDER
+  );
+  const descendantPlaceholders = allWords.filter((w) =>
+    w.en === PLACEHOLDER && w.folder !== folderName && w.folder.startsWith(`${folderName}/`)
+  );
   if (targetWords.length === 0) {
     EH.toast("這個資料夾沒有單字可以拆分！", "error");
     return;
@@ -602,21 +608,35 @@ window.splitFolder = async function (folderName) {
     EH.toast("請輸入有效的數字！", "error");
     return;
   }
-  if (!(await EH.confirm(`確定要將「${folderName}」以每 ${size} 個單字為一組，拆分為階層式小資料夾嗎？`))) return;
+  const hasNestedWords = targetWords.some((w) => w.folder !== folderName);
+  const nestedNote = hasNestedWords ? "（包含底下所有子資料夾的單字）" : "";
+  if (!(await EH.confirm(`確定要將「${folderName}」${nestedNote}以每 ${size} 個單字為一組，拆分為階層式小資料夾嗎？`))) return;
 
   const ref = db.collection("users").doc(currentUser.uid).collection("words");
   const newFolders = new Map();
   try {
-    for (let i = 0; i < targetWords.length; i += 400) {
+    const operations = [
+      ...targetWords.map((w, index) => ({
+        type: "update",
+        ref: ref.doc(w.id),
+        data: { folder: `${folderName}/Part${Math.floor(index / size) + 1}` },
+        word: w
+      })),
+      ...descendantPlaceholders.map((w) => ({ type: "delete", ref: ref.doc(w.id), word: w }))
+    ];
+    for (let i = 0; i < operations.length; i += 400) {
       const batch = db.batch();
-      targetWords.slice(i, i + 400).forEach((w, j) => {
-        const part = Math.floor((i + j) / size) + 1;
-        const nf = `${folderName}/Part${part}`;
-        newFolders.set(w.id, nf);
-        batch.update(ref.doc(w.id), { folder: nf });
+      operations.slice(i, i + 400).forEach((operation) => {
+        if (operation.type === "delete") {
+          batch.delete(operation.ref);
+          return;
+        }
+        newFolders.set(operation.word.id, operation.data.folder);
+        batch.update(operation.ref, operation.data);
       });
       await batch.commit();
     }
+    allWords = allWords.filter((w) => !descendantPlaceholders.some((placeholder) => placeholder.id === w.id));
     allWords.forEach((w) => { if (newFolders.has(w.id)) w.folder = newFolders.get(w.id); });
     EH.toast(`🎉 已拆分為 ${Math.ceil(targetWords.length / size)} 個小資料夾`, "success");
     refreshAfterChange();
