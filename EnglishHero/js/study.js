@@ -677,7 +677,7 @@ window.toggleFolderDropdown = function (event, folderName, index) {
       !isLearned ? item("is-warn", "copyToTargetFolder", "📁 複製至…資料夾") : "",
       !isLearned ? item("is-success", "addAllToLearned", "✅ 整夾加入已背過") : "",
       !isLearned ? item("is-accent", "createSubfolder", "➕ 在此建立子資料夾") : "",
-      !isLearned ? item("is-accent", "splitFolder", "📦 拆分為多個子資料夾") : "",
+      !isLearned ? item("is-accent", "splitFolder", "📦 依每組單字數量拆分") : "",
       item("is-warn", "dedupeFolder", "🧹 清除重複單字"),
       item("is-success", "exportFolderData", "📤 匯出此資料夾"),
       item("is-danger", "confirmDeleteFolder", isLearned ? "🗑️ 清空已背過單字" : "🗑️ 刪除資料夾")
