@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>English Hero</title>
+  <script>
+    try {
+      var t = JSON.parse(localStorage.getItem("eh_theme") || "null");
+      document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="css/style.css?v=3800">
+</head>
+<body>
+
+<header class="main-header">
+  <div class="logo">📚 English Hero</div>
+  <div class="user-panel">
+    <span id="user-display">載入中...</span>
+    <button id="btn-logout" class="btn-logout">登出</button>
+  </div>
+</header>
+
+<main class="page page-wide">
+  <div class="hero">
+    <h1 id="greeting">準備好提升英文實力了嗎？</h1>
+    <p>自訂專屬單字庫，高效率背誦與自選測驗！</p>
+  </div>
+
+  <!-- 每日目標 / 連續天數 -->
+  <div class="daily-card">
+    <div class="daily-top">
+      <span id="daily-streak">🔥 連續 0 天</span>
+      <button type="button" id="btn-goal" class="link-btn" style="padding:0;">🎯 設定目標</button>
+    </div>
+    <div class="progress"><span id="daily-bar"></span></div>
+    <div class="daily-sub" id="daily-text">今天 0 / 20 題</div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="stat-total">—</b><span>單字庫總數</span></div>
+    <div class="stat"><b id="stat-learned">—</b><span>已經背過</span></div>
+    <div class="stat"><b id="stat-folders">—</b><span>資料夾</span></div>
+  </div>
+
+  <!-- 間隔複習 -->
+  <a id="srs-card" class="continue-card" href="quiz.html?srs=1&v=3300">
+    <div>
+      <small>間隔複習</small>
+      <strong id="srs-text">🧠 答錯的明天再考，答對的隔幾天再出現</strong>
+    </div>
+    <span class="btn btn-primary btn-sm">開始複習 ➔</span>
+  </a>
+
+  <!-- 有背過的紀錄才會顯示 -->
+  <a id="continue-card" class="continue-card hidden" href="study.html">
+    <div>
+      <small>繼續上次的進度</small>
+      <strong id="continue-name"></strong>
+    </div>
+    <span class="btn btn-primary btn-sm">繼續背 ➔</span>
+  </a>
+
+  <div class="actions-grid">
+    <a href="add.html?v=3000" class="action-card">
+      <span class="badge tag">擴充詞彙</span>
+      <div class="icon">➕</div>
+      <h2>新增單字</h2>
+      <p>單筆或一次貼上多筆，自動查中文、重複單字提醒</p>
+      <span class="go">前往新增 ➔</span>
+    </a>
+
+    <a href="study.html?v=4000" class="action-card">
+      <span class="badge tag">自主學習</span>
+      <div class="icon">📖</div>
+      <h2>背單字</h2>
+      <p>翻牌卡片、鍵盤快捷鍵、隨機順序、全庫搜尋</p>
+      <span class="go">進入單字庫 ➔</span>
+    </a>
+
+    <a href="patterns.html?v=3800" class="action-card">
+      <span class="badge tag">寫作必備</span>
+      <div class="icon">🧩</div>
+      <h2>背句型</h2>
+      <p>自己輸入句型與例句，翻牌背誦、搜尋、分類管理</p>
+      <span class="go">進入句型庫 ➔</span>
+    </a>
+
+    <a href="swaps.html?v=3800" class="action-card">
+      <span class="badge tag">用字升級</span>
+      <div class="icon">🔄</div>
+      <h2>用字改變</h2>
+      <p>happy → glad、delighted…記下更好的替代用字</p>
+      <span class="go">進入用字庫 ➔</span>
+    </a>
+
+    <a href="forms.html?v=3800" class="action-card">
+      <span class="badge tag">字形變化</span>
+      <div class="icon">🔀</div>
+      <h2>詞性變化</h2>
+      <p>create → creation、creative、creatively…記下同一個字的各種詞性，考詞性轉換</p>
+      <span class="go">進入詞性庫 ➔</span>
+    </a>
+
+    <a href="preset_library.html?v=3000" class="action-card">
+      <span class="badge tag">官方題庫</span>
+      <div class="icon">🗂️</div>
+      <h2>精選題庫專區</h2>
+      <p>一鍵匯入 2000 單與多份精選題庫，迅速擴充字庫</p>
+      <span class="go">選擇題庫 ➔</span>
+    </a>
+
+    <a href="quiz.html?v=3000" class="action-card warm">
+      <span class="badge tag">實力測驗</span>
+      <div class="icon">✏️</div>
+      <h2>考單字</h2>
+      <p>填空、選擇、打字測驗（英翻中 / 換字 / 詞性轉換）、可同時考詞性</p>
+      <span class="go">開始測驗 ➔</span>
+    </a>
+
+    <a href="exam.html?v=4500" class="action-card exam-entry">
+      <span class="badge tag tag-accent">AI 段考新功能</span>
+      <div class="icon">🧾</div>
+      <h2>段考模擬</h2>
+      <p>用單字自動造句，保留句首與句尾提示，填入答案後立即批改；答錯可再次挑戰。</p>
+      <span class="go">開始模擬 ➔</span>
+    </a>
+  </div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="js/common.js?v=4000"></script>
+<script src="js/index.js?v=3700"></script>
+</body>
+</html>
