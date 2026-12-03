@@ -1,0 +1,14 @@
+{
+  "name": "englishhero-ai",
+  "private": true,
+  "version": "1.0.0",
+  "description": "English Hero vocabulary learning site with AI exam practice",
+  "type": "commonjs",
+  "packageManager": "pnpm@10.14.0",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>English Hero - 段考模擬</title>
+  <script>
+    try {
+      var t = JSON.parse(localStorage.getItem("eh_theme") || "null");
+      document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="css/style.css?v=4500">
+</head>
+<body>
+<header class="main-header">
+  <div class="logo"><a href="index.html?v=4500">🧾 段考模擬</a></div>
+  <div class="user-panel"><a href="index.html?v=4500" class="btn-back">回首頁</a></div>
+</header>
+
+<main class="page">
+  <div class="card exam-card">
+    <div class="exam-intro">
+      <span class="tag tag-accent">AI 出題・AI 暫停也能練</span>
+      <h1>段考單字填空模擬</h1>
+      <p class="muted">從你的單字庫挑選範圍，AI 會用單字造句；題目只留下句首與句尾，請填入最適合的單字。</p>
+    </div>
+
+    <section id="exam-setup">
+      <div class="quiz-settings">
+        <div class="form-group">
+          <label for="exam-count">🔢 本次題數</label>
+          <select id="exam-count">
+            <option value="5">5 題</option>
+            <option value="10" selected>10 題</option>
+            <option value="20">20 題</option>
+            <option value="0">範圍內全部</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="exam-level">📚 句子程度</label>
+          <select id="exam-level">
+            <option value="國中">國中段考</option>
+            <option value="高中">高中段考</option>
+            <option value="mixed" selected>混合程度</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <div class="quiz-scope-head">
+            <div>
+              <label>🎯 出題範圍</label>
+              <p id="exam-scope-summary" class="muted">全部資料夾（綜合模擬）</p>
+            </div>
+            <div class="quiz-scope-actions">
+              <button type="button" id="exam-scope-all" class="btn btn-ghost btn-sm">全選</button>
+              <button type="button" id="exam-scope-clear" class="btn btn-ghost btn-sm">清除</button>
+            </div>
+          </div>
+          <div id="exam-folder-tree" class="quiz-folder-tree" role="tree" aria-label="選擇段考模擬資料夾">
+            <p class="muted" style="padding:10px 4px;">載入單字中...</p>
+          </div>
+          <p class="muted quiz-scope-help">可勾選母資料夾並跨資料夾複選；同一單字只會計算一次。</p>
+        </div>
+      </div>
+      <div class="exam-plan-note">💡 建議先從 5 題開始。答錯的題目會在結果頁集中列出，可按「只重考錯題」再試一次。</div>
+      <button type="button" id="exam-start" class="btn btn-primary btn-block exam-start-btn">🚀 開始段考模擬</button>
+      <p id="exam-setup-message" class="msg" aria-live="polite"></p>
+    </section>
+
+    <section id="exam-round" class="hidden" aria-live="polite">
+      <div id="exam-hud"></div>
+      <div id="exam-status" class="exam-status"></div>
+      <div id="exam-question"></div>
+      <div id="exam-feedback"></div>
+      <div id="exam-actions" class="result-actions"></div>
+    </section>
+
+    <section id="exam-result" class="hidden" aria-live="polite"></section>
+  </div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="js/common.js?v=4000"></script>
+<script src="js/exam.js?v=4500"></script>
+</body>
+</html>

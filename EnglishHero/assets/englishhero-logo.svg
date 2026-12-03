@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="English Hero">
+  <rect width="512" height="512" rx="112" fill="#16a34a"/>
+  <path d="M118 142h276v54H174v54h178v52H174v68h220v54H118z" fill="#fff"/>
+  <circle cx="380" cy="128" r="30" fill="#4f46e5"/>
+</svg>
