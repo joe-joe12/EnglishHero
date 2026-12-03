@@ -209,19 +209,47 @@ async function loadQuestion() {
 function offlineQuestion(word) {
   const target = word.en.trim();
   const pos = String(word.pos || "").toLowerCase();
-  if (/\bv\.?\b|verb|動詞/.test(pos)) {
-    return { sentence: `The students decided to ${target} together after school.`, translation: `學生們決定放學後一起「${target}」。`, explanation: "依照動詞的常見用法，把它放在 to 後面作為動詞原形。", source: "offline" };
-  }
-  if (/\badj\.?\b|形容詞/.test(pos)) {
-    return { sentence: `It was a very ${target} experience for the young traveler.`, translation: `對那位年輕旅人來說，那是一次非常「${target}」的經驗。`, explanation: "這裡用形容詞修飾 experience。", source: "offline" };
-  }
-  if (/\badv\.?\b|副詞/.test(pos)) {
-    return { sentence: `The student answered the difficult question ${target} during class.`, translation: `那位學生在課堂上「${target}」地回答了難題。`, explanation: "這裡用副詞修飾 answered。", source: "offline" };
-  }
-  if (/\bprep\.?\b|介系詞/.test(pos)) {
-    return { sentence: `The cat waited ${target} the table during the storm.`, translation: `暴風雨期間，那隻貓在桌子「${target}」等待。`, explanation: "這裡用介系詞表示位置或關係。", source: "offline" };
-  }
-  return { sentence: `The teacher wrote the ${target} on the board for the whole class.`, translation: `老師把「${target}」寫在黑板上給全班看。`, explanation: "這是一個適合段考練習的基本句型。", source: "offline" };
+  const meaning = String(word.ch || "").toLowerCase();
+  const key = target.toLowerCase();
+  const curated = {
+    transportation: ["The city expanded public __ so residents could travel more easily.", "Taking public __ is often cheaper than driving to work."],
+    vehicle: ["A bicycle is a simple __ that many students use to get to school."],
+    protect: ["Wearing a helmet can __ your head during an accident."],
+    prevent: ["Washing your hands can help __ the spread of germs."],
+    improve: ["The new study plan helped Mia __ her English before the exam."],
+    borrow: ["Can I __ your dictionary? I will return it after class."],
+    repair: ["The mechanic will __ my bicycle before I ride it again."],
+    invite: ["We decided to __ our new neighbor to dinner on Friday."],
+    promise: ["Tom made a __ to call his grandmother every Sunday."],
+    solution: ["After discussing the problem, the team finally found a __."],
+    decision: ["After comparing both choices, Lily made a careful __."],
+    environment: ["Recycling paper is one way to protect the __."],
+    ancient: ["The visitors were amazed by the __ temple built thousands of years ago."],
+    delicious: ["The soup smelled wonderful and tasted __."],
+    unless: ["You will miss the bus __ you leave home now."],
+    although: ["The children continued playing outside __ it was raining."],
+    suddenly: ["The lights went out __, so everyone became quiet."],
+    fortunately: ["Nobody was hurt __ when the tree fell."],
+  };
+  let templates = curated[key];
+  if (!templates && /交通工具|運輸|交通/.test(meaning)) templates = ["The city expanded public __ so residents could travel more easily.", "Taking public __ is often cheaper than driving to work."];
+  if (!templates && /保護|防止|避免/.test(meaning)) templates = ["Wearing a helmet can __ people from serious head injuries."];
+  if (!templates && /改善|進步|提高/.test(meaning)) templates = ["Regular practice helped the students __ their reading skills."];
+  if (!templates && /邀請/.test(meaning)) templates = ["We decided to __ our new neighbor to dinner on Friday."];
+  if (!templates && /借(入|用)/.test(meaning)) templates = ["Can I __ your dictionary? I will return it after class."];
+  if (!templates && /動詞|行為/.test(pos)) templates = ["The coach asked the players to __ carefully before the important game.", "Please remember to __ the instructions before you begin."];
+  if (!templates && /形容詞/.test(pos)) templates = ["The students were __ when they heard the surprising news.", "Everyone agreed that the plan was __ and worth trying."];
+  if (!templates && /副詞/.test(pos)) templates = ["The student answered the difficult question __ after thinking carefully.", "The runner moved __ to reach the finish line first."];
+  if (!templates && /介系詞/.test(pos)) templates = ["The cat hid __ the table when it heard the loud noise.", "We walked __ the bridge to reach the other side of the river."];
+  if (!templates) templates = ["The doctor explained that __ is important for staying healthy.", "Because of __, the school changed its plans for the afternoon.", "The guide gave us an example of __ during the museum tour."];
+  const storageKey = `eh-exam-offline-${key}`;
+  let variant = 0;
+  try {
+    variant = Number(localStorage.getItem(storageKey) || 0) % templates.length;
+    localStorage.setItem(storageKey, String(variant + 1));
+  } catch {}
+  const sentence = templates[variant].replace(/__/g, target);
+  return { sentence, translation: `請根據句子的語意與搭配，填入單字「${target}」。`, explanation: "這題提供了動作、原因、結果或固定搭配等語意線索；請不要只靠詞性猜答案。", source: "offline" };
 }
 
 function splitTarget(sentence, target) {

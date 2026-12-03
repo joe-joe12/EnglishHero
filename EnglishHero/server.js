@@ -150,11 +150,11 @@ async function callAi(word) {
         messages: [
           {
             role: "system",
-            content: "你是英文段考出題老師。只輸出一個 JSON 物件，不要 Markdown 或其他文字。sentence 必須是 5 到 32 個英文單字的自然句子，目標單字必須原樣出現且只出現一次，放在句子中間，不要放在第一個或最後一個單字。translation 與 explanation 使用繁體中文。",
+            content: "你是英文段考出題老師。只輸出一個 JSON 物件，不要 Markdown 或其他文字。sentence 必須是 7 到 28 個英文單字的自然句子，目標單字必須原樣出現且只出現一次，放在句子中間，不要放在第一個或最後一個單字。最重要的是：句子必須提供足夠的語意線索，讓學生能從動作、原因、結果、對比、固定搭配或生活情境推導出目標單字；不可使用『老師把單字寫在黑板上』、『請用這個字造句』或其他把任何單字都能直接代入的萬用句型。句子不可直接用同義中文音譯提示答案，也不要在句中重複目標字。translation 與 explanation 使用繁體中文，explanation 要指出推導答案的關鍵線索。",
           },
           {
             role: "user",
-            content: `請依照以下資料出一題單字填空題，把目標單字自然放進句子中。請只回傳 {"sentence":"...","translation":"...","explanation":"..."}：\n${JSON.stringify(prompt)}`,
+            content: `請依照以下資料出一題真正能靠語意推導的單字填空題。先在心中判斷單字意思與常見搭配，再設計只有該字最合理的情境；不要只是把單字塞進萬用句型。請只回傳 {"sentence":"...","translation":"...","explanation":"..."}：\n${JSON.stringify(prompt)}`,
           },
         ],
       }),
