@@ -262,11 +262,16 @@ function splitTarget(sentence, target) {
 
 function renderQuestion() {
   const parts = splitTarget(currentQuestion.sentence, currentWord.en.trim());
+  const target = currentWord.en.trim();
+  const letters = Array.from(target);
+  const firstLetter = letters[0] || "";
+  const lastLetter = letters.length > 1 ? letters[letters.length - 1] : firstLetter;
+  const hiddenCount = Math.max(3, letters.length - 2);
+  const answerHint = `${firstLetter}${"＿".repeat(hiddenCount)}${lastLetter}`;
   const sourceLabel = currentQuestion.source === "ai" ? "🤖 AI 題目" : "📦 離線備援題目";
   statusBox.className = `exam-status ${currentQuestion.source === "ai" ? "is-ai" : "is-offline"}`;
   statusBox.innerHTML = `${sourceLabel}<span>提示：答案是你單字庫中的其中一個字</span>`;
-  questionBox.innerHTML = `<div class="exam-context" aria-label="句首與句尾提示"><span>${esc(parts.head)}</span><span class="exam-blank">＿＿＿＿</span><span>${esc(parts.tail)}</span></div>
-    <div class="exam-meta">${currentWord.pos ? `<span class="tag tag-pos">${esc(currentWord.pos)}</span>` : ""}<span class="muted">${esc(currentWord.ch)}</span></div>
+  questionBox.innerHTML = `<div class="exam-context" aria-label="句首與句尾提示"><span>${esc(parts.head)}</span><span class="exam-blank" aria-label="答案字首與字尾提示">${esc(answerHint)}</span><span>${esc(parts.tail)}</span></div>
     <div class="exam-answer-row"><input id="exam-answer" class="fill-input" type="text" placeholder="輸入英文單字…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button id="exam-submit" type="button" class="btn btn-primary">送出答案</button></div>
     <div id="exam-hint" class="exam-hint" aria-live="polite"></div>`;
   actionsBox.innerHTML = '<button type="button" id="exam-hint-btn" class="btn btn-ghost btn-sm">💡 看第一個字母</button>';
